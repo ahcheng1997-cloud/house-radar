@@ -1,40 +1,128 @@
-<!-- Updated: 2026-11-28 10:40 CST -->
+<!-- Updated: 2026-11-28 10:44 CST -->
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="租屋雷達" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>雙北租屋雷達 HouseRadar</title>
   <style>
-    :root {
-      --bg: #f2f2f7;
-      --card: #ffffff;
-      --text: #1c1c1e;
-      --muted: #636366;
-      --accent: #007aff;
-      --danger: #ff3b30;
-      --border: #e5e5ea;
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f2f2f7; color: #1c1c1e; padding: 16px; }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 1.25rem; }
+    .sub { color: #636366; font-size: 0.85rem; margin-bottom: 14px; }
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; background: #fff; padding: 12px; border-radius: 12px; margin-bottom: 14px; }
+    input, select, button { font-size: 0.95rem; padding: 8px 10px; border-radius: 8px; border: 1px solid #d1d1d6; }
+    input, select { flex: 1; min-width: 120px; background: #fff; }
+    button { background: #007aff; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    button.del { background: #ff3b30; }
+    .card { background: #fff; padding: 14px; border-radius: 12px; margin-bottom: 10px; }
+    .title { font-weight: 700; margin-bottom: 4px; }
+    .info { color: #636366; font-size: 0.88rem; margin-bottom: 10px; }
+    .act { display: flex; gap: 8px; }
+    .act a { text-decoration: none; background: #eef5ff; color: #007aff; padding: 7px 12px; border-radius: 8px; font-weight: 600; font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>雙北租屋雷達 HouseRadar</h1>
+    <div class="sub">15-40坪・23000元以下・4樓以下非頂加・可租補・可開伙（每次最多 5 筆）</div>
+    <div class="bar">
+      <input id="kw" type="text" placeholder="搜尋關鍵字...">
+      <select id="area">
+        <option value="ALL">全部區域</option>
+        <option value="板橋">板橋</option>
+        <option value="三重">三重</option>
+        <option value="新莊">新莊</option>
+        <option value="土城">土城</option>
+        <option value="台北">台北</option>
+      </select>
+    </div>
+    <div id="list"></div>
+  </div>
+  <script>
+    const DB = "https://house-radar-b8020-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const items = [
+      { id: "22390731", title: "新莊區｜福樂街（20.72坪 / 2房 / 23000元）", area: "新莊", price: 23000, info: "可租補入籍・可開伙・3樓非頂加", url: "https://rent.591.com.tw/22390731" },
+      { id: "22393320", title: "土城區｜光明街（18坪 / 2房 / 23000元）", area: "土城", price: 23000, info: "可租補・可開伙・2樓非頂加", url: "https://rent.591.com.tw/22393320" },
+      { id: "22388130", title: "板橋區｜江寧路三段（22坪 / 2房1廳1衛 / 21800元）", area: "板橋", price: 21800, info: "江子翠站旁・可租補・可開伙・4樓非頂加", url: "https://rent.591.com.tw/22388130" },
+      { id: "22366941", title: "新莊區｜富國路（20坪 / 2房1廳 / 22500元）", area: "新莊", price: 22500, info: "丹鳳站周邊・可租補・可開伙", url: "https://rent.591.com.tw/22366941" },
+      { id: "22337421", title: "三重區｜仁華街（16坪 / 2房 / 21000元）", area: "三重", price: 21000, info: "徐匯中學站周邊・可租補・可開伙", url: "https://rent.591.com.tw/22337421" },
+      { id: "22380015", title: "新莊區｜民本街23巷（21坪 / 2房 / 21500元）", area: "新莊", price: 21500, info: "溫馨整層2房・可租補・可開伙", url: "https://rent.591.com.tw/22380015" },
+      { id: "21804124", title: "土城區｜中央路二段149巷（24坪 / 2房 / 22000元）", area: "土城", price: 22000, info: "可租補・可開伙整層住家", url: "https://rent.591.com.tw/home/21804124" },
+      { id: "11156449", title: "台北市｜圓山／劍潭沿線（25坪 / 2房 / 22800元）", area: "台北", price: 22800, info: "整層住家・可租補・可開伙", url: "https://rent.591.com.tw/11156449" }
+    ];
+    let excluded = {};
+
+    async function loadCloud() {
+      try {
+        const [r1, r2] = await Promise.all([fetch(DB + "/listings.json"), fetch(DB + "/excluded.json")]);
+        const d1 = await r1.json();
+        const d2 = await r2.json();
+        if (d1 && typeof d1 === "object") {
+          const arr = Object.values(d1).filter(x => x && x.title && x.url);
+          if (arr.length) {
+            items.length = 0;
+            items.push(...arr);
+          }
+        }
+        excluded = (d2 && typeof d2 === "object") ? d2 : {};
+        for (const [k, v] of Object.entries(excluded)) {
+          const cur = items.find(i => String(i.id) === String(k));
+          if (cur && typeof v.excludedPrice === "number" && typeof cur.price === "number" && cur.price < v.excludedPrice) {
+            delete excluded[k];
+            fetch(DB + "/excluded/" + encodeURIComponent(k) + ".json", { method: "DELETE" });
+          }
+        }
+      } catch (e) {}
+      draw();
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding-bottom: 40px;
+
+    function draw() {
+      const kw = document.getElementById("kw").value.trim().toLowerCase();
+      const area = document.getElementById("area").value;
+      const list = items.filter(it => {
+        const id = String(it.id);
+        if (excluded[id]) {
+          const exP = excluded[id].excludedPrice;
+          if (!(typeof exP === "number" && typeof it.price === "number" && it.price < exP)) return false;
+        }
+        const okArea = area === "ALL" || (it.area && it.area.includes(area)) || String(it.title).includes(area);
+        const okKw = !kw || String(it.title).toLowerCase().includes(kw) || String(it.info || "").toLowerCase().includes(kw);
+        return okArea && okKw;
+      }).slice(0, 5);
+
+      const box = document.getElementById("list");
+      box.innerHTML = list.map(it =>
+        '<div class="card">' +
+          '<div class="title">' + esc(it.title) + '</div>' +
+          '<div class="info">' + esc(it.info || "") + '</div>' +
+          '<div class="act">' +
+            '<a href="' + esc(it.url) + '" target="_blank" rel="noopener">開啟 591</a>' +
+            '<button class="del" data-id="' + esc(it.id) + '" data-p="' + esc(it.price || "") + '">排除</button>' +
+          '</div>' +
+        '</div>'
+      ).join("");
+
+      box.querySelectorAll("button.del").forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.getAttribute("data-id");
+          const p = Number(btn.getAttribute("data-p"));
+          const obj = { key: id, excludedPrice: p > 0 ? p : null };
+          excluded[id] = obj;
+          draw();
+          fetch(DB + "/excluded/" + encodeURIComponent(id) + ".json", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(obj)
+          });
+        };
+      });
     }
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 10;
-      background: rgba(255, 255, 255, 0.92);
-      backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 16px;
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
-    h1 { margin: 0; font-size: 1.2rem; }
-    .sub { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
-    .container { max
+
+    document.getElementById("kw").oninput = draw;
+    document.getElementById("area").onchange = draw;
+    draw();
