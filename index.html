@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="租屋雷達" />
+  <title>雙北租屋雷達 HouseRadar</title>
+  <style>
+    :root {
+      --bg: #f2f2f7;
+      --card: #ffffff;
+      --text: #1c1c1e;
+      --muted: #636366;
+      --accent: #007aff;
+      --danger: #ff3b30;
+      --border: #e5e5ea;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+    }
+    h1 { margin: 0; font-size: 1.2rem; }
+    .sub { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+    .container { max-width: 720px; margin: 0 auto; padding: 14px 16px; }
+    .panel {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, select, button {
+      font-size: 0.95rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+    }
+    input, select { flex: 1; min-width: 120px; background: #fff; color: var(--text); }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: #e5e5ea; color: var(--text); }
+    button.danger { background: var(--danger); }
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    }
+    .card-title { font-weight: 700; font-size: 1.02rem; margin-bottom: 6px; }
+    .meta { font-size: 0.86rem; color: var(--muted); margin-bottom: 10px; line-height: 1.45; }
+    .actions { display: flex; gap: 8px; align-items: center; }
+    .actions a {
+      text-decoration: none;
+      background: #eef5ff;
+      color: var(--accent);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .section-title { font-size: 0.95rem; font-weight: 700; margin: 18px 0 8px; color: var(--muted); }
+    .excluded-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>雙北租屋雷達 HouseRadar</h1>
+    <div class="sub">15–40坪・≤23,000元・≤4樓非頂加・可租補・可開伙</div>
+  </header>
+
+  <div class="container">
+    <div class="panel">
+      <div class="row" style="margin-bottom: 10px;">
+        <input id="searchInput" type="text" placeholder="搜尋區域、街道或關鍵字..." />
+        <select id="areaFilter">
+          <option value="ALL">全部區域</option>
+          <option value="板橋">板橋</option>
+          <option value="三重">三重</option>
+          <option value="新莊">新莊</option>
+          <option value="土城">土城</option>
+          <option value="台北">台北</option>
+        </select>
+      </div>
+      <div class="row">
+        <input id="newTitle" type="text" placeholder="新增房源名稱（如：板橋 2房 21000）" />
+        <input id="newUrl" type="url" placeholder="貼上 591 網址..." />
+        <button id="addBtn" type="button">加入</button>
+      </div>
+    </div>
+
+    <div id="activeList"></div>
+
+    <div class="section-title">已排除清單（未降價前不重複顯示）</div>
+    <div id="excludedList"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, onValue, set, push, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDybZiSU9OUUshGm-gYnu4pe_hczUxyiw",
+      authDomain: "house-radar-b8020.firebaseapp.com",
+      databaseURL: "https://house-radar-b8020-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "house-radar-b8020",
+      storageBucket: "house-radar-b8020.firebasestorage.app",
+      messagingSenderId: "265017367123",
+      appId: "1:265017367123:web:2f7c038c8ddb6463d244a6"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const listingsRef = ref(db, "listings");
+    const excludedRef = ref(db, "excluded");
+
+    const seedListings = [
+      { id: "22390731", title: "新莊區｜福樂街（20.72坪 / 2房 / 23,000元）", area: "新莊", info: "可租補入籍，請進頁核對樓層與開伙", url: "https://rent.591.com.tw/22390731" },
+      { id: "22393320", title: "土城區｜光明街（18坪 / 2房 / 23,000元）", area: "土城", info: "可租補，請進頁核對樓層與整層細節", url: "https://rent.591.com.tw/22393320" },
+      { id: "22388130", title: "板橋區｜江寧路三段（22坪 / 2房1廳1衛 / 21,800元）", area: "板橋", info: "江子翠站旁、可租補，請核對樓層", url: "https://rent.591.com.tw/22388130" },
+      { id: "22366941", title: "新莊區｜富國路（20坪 / 2房1廳 / 可租補）", area: "新莊", info: "丹鳳站周邊、可租補、可開伙", url: "https://rent.591.com.tw/22366941" },
+      { id: "22337421", title: "三重區｜仁華街（約15坪 / 2房 / 約21,000元）", area: "三重", info: "徐匯中學站周邊精裝2房", url: "https://rent.591.com.tw/22337421" },
+      { id: "22380015", title: "新莊區｜民本街23巷（2房住家 / 約20,000–22,000元）", area: "新莊", info: "溫馨整層2房", url: "https://rent.591.com.tw/22380015" },
+      { id: "21804124", title: "土城區｜中央路二段149巷（2房1廳1衛 / 整層住家）", area: "土城", info: "可租補整層住家，請核對租金與樓層", url: "https://rent.591.com.tw/home/21804124?from=marketHome&index=1&isBid=0" },
+      { id: "11156449", title: "台北市｜圓山／劍潭沿線（2房1廳1衛 / 5坪大露臺）", area: "台北", info: "整層住家保留參考", url: "https://rent.591.com.tw/11156449" }
+    ];
+
+    const seedExcluded = [
+      { key: "22372365", title: "三重中央北路89巷（22372365）" },
+      { key: "22382846", title: "新莊樹新路（22382846）" },
+      { key: "22387234", title: "板橋華江三路（22387234）" },
+      { key: "22213079", title: "三重三和國中站周邊（22213079）" }
+    ];
+
+    let currentListings = [];
+    let currentExcluded = [];
+    let initialized = false;
+
+    onValue(listingsRef, (snap) => {
+      const val = snap.val();
+      if (!val && !initialized) {
+        initialized = true;
+        const initObj = {};
+        seedListings.forEach(item => { initObj[item.id] = item; });
+        set(listingsRef, initObj);
+        return;
+      }
+      initialized = true;
+      currentListings = val ? Object.entries(val).map(([firebaseKey, data]) => ({ firebaseKey, ...data })) : [];
+      render();
+    });
+
+    onValue(excludedRef, (snap) => {
+      const val = snap.val();
+      if (!val && !initialized) {
+        const exObj = {};
+        seedExcluded.forEach(item => { exObj[item.key] = item; });
+        set(excludedRef, exObj);
+        return;
+      }
+      currentExcluded = val ? Object.entries(val).map(([firebaseKey, data]) => ({ firebaseKey, ...data })) : [];
+      render();
+    });
+
+    function render() {
+      const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+      const area = document.getElementById("areaFilter").value;
+      const excludedKeys = new Set(currentExcluded.map(e => e.key));
+
+      const filtered = currentListings.filter(item => {
+        const matchArea = area === "ALL" || (item.area && item.area.includes(area)) || item.title.includes(area);
+        const matchText = !keyword || item.title.toLowerCase().includes(keyword) || (item.info && item.info.toLowerCase().includes(keyword));
+        const notExcluded = !excludedKeys.has(String(item.id || item.firebaseKey));
+        return matchArea && matchText && notExcluded;
+      });
+
+      const activeEl = document.getElementById("activeList");
+      activeEl.innerHTML = filtered.length === 0
+        ? `<div class="panel" style="text-align:center;color:var(--muted);">目前沒有符合篩選的待看房源</div>`
+        : filtered.map(item => `
+          <div class="card">
+            <div class="card-title">${escapeHtml(item.title)}</div>
+            <div class="meta">${escapeHtml(item.info || "")}</div>
+            <div class="actions">
+              <a href="${escapeAttr(item.url)}" target="_blank" rel="noopener">開啟 591</a>
+              <button class="danger" type="button" data-exclude-id="${escapeAttr(String(item.id || item.firebaseKey))}" data-exclude-title="${escapeAttr(item.title)}">不喜歡 / 排除</button>
+            </div>
+          </div>
+        `).join("");
+
+      activeEl.querySelectorAll("[data-exclude-id]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const exKey = btn.getAttribute("data-exclude-id");
+          const exTitle = btn.getAttribute("data-exclude-title");
+          set(ref(db, `excluded/${exKey}`), { key: exKey, title: exTitle });
+        });
+      });
+
+      const exEl = document.getElementById("excludedList");
+      exEl.innerHTML = currentExcluded.length === 0
+        ? `<div class="sub">目前沒有已排除的物件</div>`
+        : currentExcluded.map(item => `
+          <div class="excluded-item">
+            <span>${escapeHtml(item.title)}</span>
+            <button class="secondary" type="button" data-restore-key="${escapeAttr(item.firebaseKey)}">還原</button>
+          </div>
+        `).join("");
+
+      exEl.querySelectorAll("[data-restore-key]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          remove(ref(db, `excluded/${btn.getAttribute("data-restore-key")}`));
+        });
+      });
+    }
+
+    document.getElementById("addBtn").addEventListener("click", () => {
+      const titleInput = document.getElementById("newTitle");
+      const urlInput = document.getElementById("newUrl");
+      const title = titleInput.value.trim();
+      const url = urlInput.value.trim();
+      if (!title || !url) return;
+      const matchId = url.match(/(\d{6,})/);
+      const id = matchId ? matchId[1] : String(Date.now());
+      const areaMatch = ["板橋", "三重", "新莊", "土城", "台北"].find(a => title.includes(a)) || "其他";
+      set(ref(db, `listings/${id}`), {
+        id,
+        title,
+        area: areaMatch,
+        info: "手動新增房源",
+        url
+      });
+      titleInput.value = "";
+      urlInput.value = "";
+    });
+
+    document.getElementById("searchInput").addEventListener("input", render);
+    document.getElementById("areaFilter").addEventListener("change", render);
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+    }
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
+  </script>
+</body>
+</html>
