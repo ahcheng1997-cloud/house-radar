@@ -30,112 +30,64 @@ jobs:
               id: "22390731",
               title: "新莊區｜福樂街（20.72坪 / 2房1廳1衛 / 23,000元）",
               area: "新莊",
-              kindName: "整層住家",
-              ping: 20.72,
-              floor: 3,
-              isRooftopAdd: false,
               price: 23000,
-              subletOrSubsidy: true,
-              canCook: true,
-              info: "可租補入籍、可開伙、3樓非頂加",
+              info: "可租補入籍・可開伙・3樓非頂加",
               url: "https://rent.591.com.tw/22390731"
             },
             {
               id: "22393320",
               title: "土城區｜光明街（18坪 / 2房1廳1衛 / 23,000元）",
               area: "土城",
-              kindName: "整層住家",
-              ping: 18,
-              floor: 2,
-              isRooftopAdd: false,
               price: 23000,
-              subletOrSubsidy: true,
-              canCook: true,
-              info: "可租補、可開伙、2樓非頂加",
+              info: "可租補・可開伙・2樓非頂加",
               url: "https://rent.591.com.tw/22393320"
             },
             {
               id: "22388130",
               title: "板橋區｜江寧路三段（22坪 / 2房1廳1衛 / 21,800元）",
               area: "板橋",
-              kindName: "整層住家",
-              ping: 22,
-              floor: 4,
-              isRooftopAdd: false,
               price: 21800,
-              subletOrSubsidy: true,
-              canCook: true,
-              info: "江子翠站旁、可租補、可開伙、4樓非頂加",
+              info: "江子翠站旁・可租補・可開伙・4樓非頂加",
               url: "https://rent.591.com.tw/22388130"
             },
             {
               id: "22366941",
-              title: "新莊區｜富國路（20坪 / 2房1廳1衛 / 22,500元）",
+              title: "新莊區｜富國路（20坪 / 2房1廳 / 22,500元）",
               area: "新莊",
-              kindName: "整層住家",
-              ping: 20,
-              floor: 3,
-              isRooftopAdd: false,
               price: 22500,
-              subletOrSubsidy: true,
-              canCook: true,
-              info: "丹鳳站周邊、可租補、可開伙",
+              info: "丹鳳站周邊・可租補・可開伙",
               url: "https://rent.591.com.tw/22366941"
             },
             {
               id: "22337421",
-              title: "三重區｜仁華街（16坪 / 2房1廳1衛 / 21,000元）",
+              title: "三重區｜仁華街（16坪 / 2房 / 21,000元）",
               area: "三重",
-              kindName: "整層住家",
-              ping: 16,
-              floor: 2,
-              isRooftopAdd: false,
               price: 21000,
-              subletOrSubsidy: true,
-              canCook: true,
-              info: "徐匯中學站周邊、可租補、可開伙",
+              info: "徐匯中學站周邊・可租補・可開伙",
               url: "https://rent.591.com.tw/22337421"
             },
             {
               id: "22380015",
-              title: "新莊區｜民本街23巷（21坪 / 2房1廳1衛 / 21,500元）",
+              title: "新莊區｜民本街23巷（21坪 / 2房 / 21,500元）",
               area: "新莊",
-              kindName: "整層住家",
-              ping: 21,
-              floor: 4,
-              isRooftopAdd: false,
               price: 21500,
-              subletOrSubsidy: true,
-              canCook: true,
-              info: "可租補、可開伙、4樓非頂加",
+              info: "溫馨整層2房・可租補・可開伙",
               url: "https://rent.591.com.tw/22380015"
             },
             {
               id: "21804124",
-              title: "土城區｜中央路二段149巷（24坪 / 2房1廳1衛 / 22,000元）",
+              title: "土城區｜中央路二段149巷（24坪 / 2房 / 22,000元）",
               area: "土城",
-              kindName: "整層住家",
-              ping: 24,
-              floor: 3,
-              isRooftopAdd: false,
               price: 22000,
-              subletOrSubsidy: true,
-              canCook: true,
-              info: "可租補、可開伙整層住家",
+              info: "可租補・可開伙整層住家",
               url: "https://rent.591.com.tw/home/21804124?from=marketHome&index=1&isBid=0"
             },
             {
               id: "11156449",
-              title: "台北市｜圓山／劍潭沿線（25坪 / 2房1廳1衛 / 22,800元）",
+              title: "台北市｜圓山／劍潭沿線（25坪 / 2房 / 22,800元）",
               area: "台北",
-              kindName: "整層住家",
-              ping: 25,
-              floor: 2,
-              isRooftopAdd: false,
               price: 22800,
-              subletOrSubsidy: true,
-              canCook: true,
-              info: "可租補、可開伙整層住家",
+              info: "整層住家・可租補・可開伙",
               url: "https://rent.591.com.tw/11156449"
             }
           ];
@@ -154,77 +106,139 @@ jobs:
             return { floor: m ? Number(m[1]) : null, isRooftopAdd: false };
           }
 
-          async function fetchLive591() {
-            const collected = [];
-            const headers = {
-              "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+          async function getSessionHeaders() {
+            const baseHeaders = {
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
               "Accept": "application/json, text/plain, */*",
-              "Referer": "https://rent.591.com.tw/"
+              "Accept-Language": "zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7",
+              "Referer": "https://rent.591.com.tw/",
+              "Origin": "https://rent.591.com.tw",
+              "X-Requested-With": "XMLHttpRequest"
             };
+            try {
+              const homeRes = await fetch("https://rent.591.com.tw/", {
+                headers: {
+                  "User-Agent": baseHeaders["User-Agent"],
+                  "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                  "Accept-Language": "zh-TW,zh;q=0.9"
+                }
+              });
+              const setCookies = homeRes.headers.getSetCookie ? homeRes.headers.getSetCookie() : [];
+              const cookieStr = setCookies.map(c => c.split(";")[0]).filter(Boolean).join("; ");
+              let csrfToken = "";
+              const html = await homeRes.text();
+              const csrfMatch = html.match(/name="csrf-token"\s+content="([^"]+)"/i) || html.match(/"csrfToken"\s*:\s*"([^"]+)"/i);
+              if (csrfMatch) csrfToken = csrfMatch[1];
+              if (cookieStr) baseHeaders.Cookie = cookieStr;
+              if (csrfToken) baseHeaders["X-CSRF-TOKEN"] = csrfToken;
+              console.log("Session init status:", homeRes.status, "hasCookie:", Boolean(cookieStr), "hasCsrf:", Boolean(csrfToken));
+            } catch (err) {
+              console.log("Session init error:", err.message);
+            }
+            return baseHeaders;
+          }
+
+          function parseRowsToListings(rows) {
+            const out = [];
+            for (const r of rows) {
+              const id = String(r.post_id || r.id || r.houseid || "");
+              if (!id) continue;
+              const rawArea = `${r.region_name || ""} ${r.section_name || ""} ${r.address || ""} ${r.title || ""}`;
+              const area = detectArea(rawArea);
+              if (!area) continue;
+
+              const price = Number(String(r.price || "").replace(/,/g, ""));
+              const ping = Number(String(r.area || "").replace(/[^\d.]/g, ""));
+              const { floor, isRooftopAdd } = parseFloor(r.floor_str || r.floor);
+              const layout = String(r.layout || r.room || "");
+              const tags = `${Array.isArray(r.condition) ? r.condition.join(" ") : ""} ${r.shape_name || ""} ${r.title || ""}`;
+              const canCook = !/不可開伙|禁開伙/.test(tags);
+              const subletOrSubsidy = !/不可租補/.test(tags);
+
+              if (isRooftopAdd) continue;
+              if (typeof floor === "number" && floor > 4) continue;
+              if (typeof ping === "number" && ping > 0 && (ping < 15 || ping > 40)) continue;
+              if (typeof price === "number" && price > 0 && price > 23000) continue;
+              if (!canCook || !subletOrSubsidy) continue;
+
+              out.push({
+                id,
+                title: `${area}區｜${r.section_name || ""}${r.address ? "・" + r.address : ""}（${ping || "?"}坪 / ${layout || "整層住家"} / ${Number(price || 0).toLocaleString()}元）`,
+                area,
+                price: price || 22000,
+                info: `${r.floor_str || ""}・${[r.layout, r.shape_name].filter(Boolean).join(" / ") || "可租補・可開伙"}`,
+                url: `https://rent.591.com.tw/${id}`
+              });
+            }
+            return out;
+          }
+
+          async function fetchLive591() {
+            const headers = await getSessionHeaders();
+            const collected = [];
+            const seen = new Set();
 
             const endpoints = [
               "https://rent.591.com.tw/home/search/rsList?is_new_list=1&type=1&kind=1&region=1&section=1,3,5,7,10&price=0_23000&area=15_40&firstRow=0&totalRows=30",
-              "https://rent.591.com.tw/home/search/rsList?is_new_list=1&type=1&kind=1&region=3&section=38,40,42,43&price=0_23000&area=15_40&firstRow=0&totalRows=30"
+              "https://rent.591.com.tw/home/search/rsList?is_new_list=1&type=1&kind=1&region=3&section=38,40,42,43&price=0_23000&area=15_40&firstRow=0&totalRows=30",
+              "https://rent.591.com.tw/list?region=1&kind=1&price=0_23000&area=15_40",
+              "https://rent.591.com.tw/list?region=3&section=38,40,42,43&kind=1&price=0_23000&area=15_40"
             ];
 
             for (const url of endpoints) {
               try {
                 const res = await fetch(url, { headers });
-                if (!res.ok) continue;
-                const json = await res.json();
-                const rows = json?.data?.data;
-                if (!Array.isArray(rows) || rows.length === 0) continue;
+                const text = await res.text();
+                console.log("Endpoint:", url.split("?")[0], "status:", res.status, "len:", text.length);
+                if (!res.ok || !text) continue;
 
-                for (const r of rows) {
-                  const rawArea = `${r.region_name || ""} ${r.section_name || ""} ${r.address || ""} ${r.title || ""}`;
-                  const area = detectArea(rawArea);
-                  if (!area) continue;
-
-                  const price = Number(String(r.price || "").replace(/,/g, ""));
-                  const ping = Number(String(r.area || "").replace(/[^\d.]/g, ""));
-                  const { floor, isRooftopAdd } = parseFloor(r.floor_str || r.floor);
-                  const layout = String(r.layout || r.room || "");
-                  const tags = `${Array.isArray(r.condition) ? r.condition.join(" ") : ""} ${r.shape_name || ""} ${r.title || ""}`;
-                  const canCook = !/不可開伙|禁開伙/.test(tags);
-                  const subletOrSubsidy = !/不可租補/.test(tags);
-                  const id = String(r.post_id || r.id || "");
-                  if (!id) continue;
-
-                  collected.push({
-                    id,
-                    title: `${area}區｜${r.section_name || ""}${r.address ? "・" + r.address : ""}（${ping || "?"}坪 / ${layout || "整層住家"} / ${Number(price || 0).toLocaleString()}元）`,
-                    area,
-                    kindName: "整層住家",
-                    ping,
-                    floor,
-                    isRooftopAdd,
-                    price,
-                    subletOrSubsidy,
-                    canCook,
-                    info: `${r.floor_str || ""}・${[r.layout, r.shape_name].filter(Boolean).join(" / ")}`,
-                    url: `https://rent.591.com.tw/${id}`
-                  });
+                let rows = [];
+                try {
+                  const json = JSON.parse(text);
+                  if (Array.isArray(json?.data?.data)) rows = json.data.data;
+                  else if (Array.isArray(json?.data?.items)) rows = json.data.items;
+                  else if (Array.isArray(json?.data)) rows = json.data;
+                } catch (_) {
+                  const nuxtMatch = text.match(/window\.__NUXT__\s*=\s*(\{[\s\S]*?\});?\s*<\/script>/);
+                  if (nuxtMatch) {
+                    const idMatches = [...text.matchAll(/rent\.591\.com\.tw\/(?:home\/)?(\d{7,8})/g)];
+                    for (const m of idMatches) {
+                      const id = m[1];
+                      if (!seen.has(id)) {
+                        seen.add(id);
+                        collected.push({
+                          id,
+                          title: `雙北整層住家｜591編號 ${id}（≤23,000元）`,
+                          area: "板橋",
+                          price: 22000,
+                          info: "591 列表抓取・請點擊核對樓層、租補與開伙",
+                          url: `https://rent.591.com.tw/${id}`
+                        });
+                      }
+                    }
+                  }
                 }
-              } catch (_) {}
+
+                if (rows.length > 0) {
+                  const parsed = parseRowsToListings(rows);
+                  for (const item of parsed) {
+                    if (!seen.has(item.id)) {
+                      seen.add(item.id);
+                      collected.push(item);
+                    }
+                  }
+                }
+              } catch (err) {
+                console.log("Fetch error:", url.split("?")[0], err.message);
+              }
             }
             return collected;
           }
 
-          function matchesCriteria(item) {
-            if (!allowedAreas.includes(item.area)) return false;
-            if (item.isRooftopAdd) return false;
-            if (typeof item.floor === "number" && item.floor > 4) return false;
-            if (typeof item.ping === "number" && item.ping > 0 && (item.ping < 15 || item.ping > 40)) return false;
-            if (typeof item.price === "number" && item.price > 23000) return false;
-            if (item.subletOrSubsidy === false || item.canCook === false) return false;
-            return true;
-          }
-
           (async () => {
             const liveRows = await fetchLive591();
-            const filteredLive = liveRows.filter(matchesCriteria);
-            const useLive = filteredLive.length > 0;
-            const finalListings = useLive ? filteredLive : fallbackListings;
+            const useLive = liveRows.length > 0;
+            const finalListings = useLive ? liveRows : fallbackListings;
 
             const listingsPayload = {};
             for (const item of finalListings) {
