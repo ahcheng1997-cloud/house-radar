@@ -96,7 +96,7 @@
 <body>
   <header>
     <h1>雙北租屋雷達 HouseRadar</h1>
-    <div class="sub">15–40坪・≤23,000元・≤4樓非頂加・可租補・可開伙</div>
+    <div class="sub">15–40坪・≤23,000元・≤4樓非頂加・可租補・可開伙（每次最多顯示 5 筆）</div>
   </header>
 
   <div class="container">
@@ -127,7 +127,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, onValue, set, push, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, onValue, set, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDybZiSU9OUUshGm-gYnu4pe_hczUxyiw",
@@ -145,26 +145,53 @@
     const excludedRef = ref(db, "excluded");
 
     const seedListings = [
-      { id: "22390731", title: "新莊區｜福樂街（20.72坪 / 2房 / 23,000元）", area: "新莊", info: "可租補入籍，請進頁核對樓層與開伙", url: "https://rent.591.com.tw/22390731" },
-      { id: "22393320", title: "土城區｜光明街（18坪 / 2房 / 23,000元）", area: "土城", info: "可租補，請進頁核對樓層與整層細節", url: "https://rent.591.com.tw/22393320" },
-      { id: "22388130", title: "板橋區｜江寧路三段（22坪 / 2房1廳1衛 / 21,800元）", area: "板橋", info: "江子翠站旁、可租補，請核對樓層", url: "https://rent.591.com.tw/22388130" },
-      { id: "22366941", title: "新莊區｜富國路（20坪 / 2房1廳 / 可租補）", area: "新莊", info: "丹鳳站周邊、可租補、可開伙", url: "https://rent.591.com.tw/22366941" },
-      { id: "22337421", title: "三重區｜仁華街（約15坪 / 2房 / 約21,000元）", area: "三重", info: "徐匯中學站周邊精裝2房", url: "https://rent.591.com.tw/22337421" },
-      { id: "22380015", title: "新莊區｜民本街23巷（2房住家 / 約20,000–22,000元）", area: "新莊", info: "溫馨整層2房", url: "https://rent.591.com.tw/22380015" },
-      { id: "21804124", title: "土城區｜中央路二段149巷（2房1廳1衛 / 整層住家）", area: "土城", info: "可租補整層住家，請核對租金與樓層", url: "https://rent.591.com.tw/home/21804124?from=marketHome&index=1&isBid=0" },
-      { id: "11156449", title: "台北市｜圓山／劍潭沿線（2房1廳1衛 / 5坪大露臺）", area: "台北", info: "整層住家保留參考", url: "https://rent.591.com.tw/11156449" }
+      { id: "22390731", title: "新莊區｜福樂街（20.72坪 / 2房 / 23,000元）", area: "新莊", price: 23000, info: "可租補入籍，請進頁核對樓層與開伙", url: "https://rent.591.com.tw/22390731" },
+      { id: "22393320", title: "土城區｜光明街（18坪 / 2房 / 23,000元）", area: "土城", price: 23000, info: "可租補，請進頁核對樓層與整層細節", url: "https://rent.591.com.tw/22393320" },
+      { id: "22388130", title: "板橋區｜江寧路三段（22坪 / 2房1廳1衛 / 21,800元）", area: "板橋", price: 21800, info: "江子翠站旁、可租補，請核對樓層", url: "https://rent.591.com.tw/22388130" },
+      { id: "22366941", title: "新莊區｜富國路（20坪 / 2房1廳 / 22,500元）", area: "新莊", price: 22500, info: "丹鳳站周邊、可租補、可開伙", url: "https://rent.591.com.tw/22366941" },
+      { id: "22337421", title: "三重區｜仁華街（約15坪 / 2房 / 21,000元）", area: "三重", price: 21000, info: "徐匯中學站周邊精裝2房", url: "https://rent.591.com.tw/22337421" },
+      { id: "22380015", title: "新莊區｜民本街23巷（2房住家 / 21,500元）", area: "新莊", price: 21500, info: "溫馨整層2房", url: "https://rent.591.com.tw/22380015" },
+      { id: "21804124", title: "土城區｜中央路二段149巷（2房1廳1衛 / 整層住家）", area: "土城", price: 22000, info: "可租補整層住家，請核對租金與樓層", url: "https://rent.591.com.tw/home/21804124?from=marketHome&index=1&isBid=0" },
+      { id: "11156449", title: "台北市｜圓山／劍潭沿線（2房1廳1衛 / 5坪大露臺）", area: "台北", price: 22800, info: "整層住家保留參考", url: "https://rent.591.com.tw/11156449" }
     ];
 
     const seedExcluded = [
-      { key: "22372365", title: "三重中央北路89巷（22372365）" },
-      { key: "22382846", title: "新莊樹新路（22382846）" },
-      { key: "22387234", title: "板橋華江三路（22387234）" },
-      { key: "22213079", title: "三重三和國中站周邊（22213079）" }
+      { key: "22372365", title: "三重中央北路89巷（22372365）", excludedPrice: 22000 },
+      { key: "22382846", title: "新莊樹新路（22382846）", excludedPrice: 22500 },
+      { key: "22387234", title: "板橋華江三路（22387234）", excludedPrice: 23000 },
+      { key: "22213079", title: "三重三和國中站周邊（22213079）", excludedPrice: 21500 }
     ];
 
     let currentListings = [];
     let currentExcluded = [];
     let initialized = false;
+
+    function extractPrice(item) {
+      if (typeof item.price === "number" && !Number.isNaN(item.price) && item.price > 0) {
+        return item.price;
+      }
+      const match = String(item.title || "").replace(/,/g, "").match(/(\d{4,5})\s*元/);
+      return match ? Number(match[1]) : null;
+    }
+
+    function checkPriceDrops() {
+      if (!currentListings.length || !currentExcluded.length) return;
+      const listingMap = new Map(
+        currentListings.map(item => [String(item.id || item.firebaseKey), item])
+      );
+      currentExcluded.forEach(ex => {
+        const key = String(ex.key || ex.firebaseKey);
+        const latest = listingMap.get(key);
+        const latestPrice = latest ? extractPrice(latest) : null;
+        if (
+          typeof ex.excludedPrice === "number" &&
+          typeof latestPrice === "number" &&
+          latestPrice < ex.excludedPrice
+        ) {
+          remove(ref(db, `excluded/${ex.firebaseKey || key}`));
+        }
+      });
+    }
 
     onValue(listingsRef, (snap) => {
       const val = snap.val();
@@ -177,6 +204,7 @@
       }
       initialized = true;
       currentListings = val ? Object.entries(val).map(([firebaseKey, data]) => ({ firebaseKey, ...data })) : [];
+      checkPriceDrops();
       render();
     });
 
@@ -189,52 +217,74 @@
         return;
       }
       currentExcluded = val ? Object.entries(val).map(([firebaseKey, data]) => ({ firebaseKey, ...data })) : [];
+      checkPriceDrops();
       render();
     });
 
     function render() {
       const keyword = document.getElementById("searchInput").value.trim().toLowerCase();
       const area = document.getElementById("areaFilter").value;
-      const excludedKeys = new Set(currentExcluded.map(e => e.key));
+      const excludedMap = new Map(
+        currentExcluded.map(e => [String(e.key || e.firebaseKey), e])
+      );
 
-      const filtered = currentListings.filter(item => {
-        const matchArea = area === "ALL" || (item.area && item.area.includes(area)) || item.title.includes(area);
-        const matchText = !keyword || item.title.toLowerCase().includes(keyword) || (item.info && item.info.toLowerCase().includes(keyword));
-        const notExcluded = !excludedKeys.has(String(item.id || item.firebaseKey));
-        return matchArea && matchText && notExcluded;
-      });
+      const topFive = currentListings
+        .filter(item => {
+          const idKey = String(item.id || item.firebaseKey);
+          const exItem = excludedMap.get(idKey);
+          if (exItem) {
+            const currentPrice = extractPrice(item);
+            const dropped = typeof exItem.excludedPrice === "number" &&
+              typeof currentPrice === "number" &&
+              currentPrice < exItem.excludedPrice;
+            if (!dropped) return false;
+          }
+          const matchArea = area === "ALL" || (item.area && item.area.includes(area)) || item.title.includes(area);
+          const matchText = !keyword || item.title.toLowerCase().includes(keyword) || (item.info && item.info.toLowerCase().includes(keyword));
+          return matchArea && matchText;
+        })
+        .slice(0, 5);
 
       const activeEl = document.getElementById("activeList");
-      activeEl.innerHTML = filtered.length === 0
-        ? `<div class="panel" style="text-align:center;color:var(--muted);">目前沒有符合篩選的待看房源</div>`
-        : filtered.map(item => `
+      activeEl.innerHTML = topFive.length === 0
+        ? ""
+        : topFive.map(item => {
+          const idKey = String(item.id || item.firebaseKey);
+          const priceVal = extractPrice(item) ?? "";
+          return `
           <div class="card">
             <div class="card-title">${escapeHtml(item.title)}</div>
             <div class="meta">${escapeHtml(item.info || "")}</div>
             <div class="actions">
               <a href="${escapeAttr(item.url)}" target="_blank" rel="noopener">開啟 591</a>
-              <button class="danger" type="button" data-exclude-id="${escapeAttr(String(item.id || item.firebaseKey))}" data-exclude-title="${escapeAttr(item.title)}">不喜歡 / 排除</button>
+              <button class="danger" type="button" data-exclude-id="${escapeAttr(idKey)}" data-exclude-title="${escapeAttr(item.title)}" data-exclude-price="${escapeAttr(String(priceVal))}">不喜歡 / 排除</button>
             </div>
           </div>
-        `).join("");
+        `;
+        }).join("");
 
       activeEl.querySelectorAll("[data-exclude-id]").forEach(btn => {
         btn.addEventListener("click", () => {
           const exKey = btn.getAttribute("data-exclude-id");
           const exTitle = btn.getAttribute("data-exclude-title");
-          set(ref(db, `excluded/${exKey}`), { key: exKey, title: exTitle });
+          const rawPrice = Number(btn.getAttribute("data-exclude-price"));
+          const excludedPrice = !Number.isNaN(rawPrice) && rawPrice > 0 ? rawPrice : null;
+          set(ref(db, `excluded/${exKey}`), { key: exKey, title: exTitle, excludedPrice });
         });
       });
 
       const exEl = document.getElementById("excludedList");
       exEl.innerHTML = currentExcluded.length === 0
         ? `<div class="sub">目前沒有已排除的物件</div>`
-        : currentExcluded.map(item => `
+        : currentExcluded.map(item => {
+          const priceLabel = typeof item.excludedPrice === "number" ? `（排除時 ${item.excludedPrice.toLocaleString()} 元）` : "";
+          return `
           <div class="excluded-item">
-            <span>${escapeHtml(item.title)}</span>
+            <span>${escapeHtml(item.title + priceLabel)}</span>
             <button class="secondary" type="button" data-restore-key="${escapeAttr(item.firebaseKey)}">還原</button>
           </div>
-        `).join("");
+        `;
+        }).join("");
 
       exEl.querySelectorAll("[data-restore-key]").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -252,10 +302,13 @@
       const matchId = url.match(/(\d{6,})/);
       const id = matchId ? matchId[1] : String(Date.now());
       const areaMatch = ["板橋", "三重", "新莊", "土城", "台北"].find(a => title.includes(a)) || "其他";
+      const priceMatch = title.replace(/,/g, "").match(/(\d{4,5})/);
+      const price = priceMatch ? Number(priceMatch[1]) : null;
       set(ref(db, `listings/${id}`), {
         id,
         title,
         area: areaMatch,
+        price,
         info: "手動新增房源",
         url
       });
