@@ -131,10 +131,7 @@ jobs:
               if (csrfMatch) csrfToken = csrfMatch[1];
               if (cookieStr) baseHeaders.Cookie = cookieStr;
               if (csrfToken) baseHeaders["X-CSRF-TOKEN"] = csrfToken;
-              console.log("Session init status:", homeRes.status, "hasCookie:", Boolean(cookieStr), "hasCsrf:", Boolean(csrfToken));
-            } catch (err) {
-              console.log("Session init error:", err.message);
-            }
+            } catch (_) {}
             return baseHeaders;
           }
 
@@ -173,6 +170,61 @@ jobs:
             return out;
           }
 
+          function extractFromHtml(html) {
+            const results = [];
+            const seen = new Set();
+
+            const jsonBlockRegex = /<script[^>]*>([\s\S]*?)<\/script>/gi;
+            let scriptMatch;
+            while ((scriptMatch = jsonBlockRegex.exec(html)) !== null) {
+              const content = scriptMatch[1];
+              const idMatches = [...content.matchAll(/"(?:post_id|id|houseid)"\s*:\s*"?(\d{7,8})"?/g)];
+              for (const m of idMatches) {
+                const id = m[1];
+                if (seen.has(id)) continue;
+                seen.add(id);
+                const snippet = content.slice(Math.max(0, m.index - 200), Math.min(content.length, m.index + 400));
+                const area = detectArea(snippet) || "板橋";
+                const priceMatch = snippet.match(/"price"\s*:\s*"?([\d,]+)"?/);
+                const price = priceMatch ? Number(priceMatch[1].replace(/,/g, "")) : 22000;
+                if (price > 23000) continue;
+                const titleMatch = snippet.match(/"(?:title|address_img_title|section_name)"\s*:\s*"([^"]{2,60})"/);
+                const label = titleMatch ? titleMatch[1] : `591編號 ${id}`;
+                results.push({
+                  id,
+                  title: `${area}區｜${label}（${price.toLocaleString()}元）`,
+                  area,
+                  price,
+                  info: "591 即時抓取・請點擊核對樓層、租補與開伙",
+                  url: `https://rent.591.com.tw/${id}`
+                });
+              }
+            }
+
+            const linkMatches = [...html.matchAll(/href="(?:https?:\/\/rent\.591\.com\.tw)?\/(?:home\/)?(\d{7,8})(?:\?[^"]*)?"/g)];
+            for (const m of linkMatches) {
+              const id = m[1];
+              if (seen.has(id)) continue;
+              seen.add(id);
+              const around = html.slice(Math.max(0, m.index - 300), Math.min(html.length, m.index + 500)).replace(/<[^>]+>/g, " ");
+              const area = detectArea(around);
+              if (!area) continue;
+              const priceMatch = around.match(/([\d,]{2,3})\s*元/);
+              const price = priceMatch ? Number(priceMatch[1].replace(/,/g, "")) : 22000;
+              if (price > 23000) continue;
+              results.push({
+                id,
+                title: `${area}區｜591編號 ${id}（${price.toLocaleString()}元）`,
+                area,
+                price,
+                info: "591 即時抓取・請點擊核對樓層、租補與開伙",
+                url: `https://rent.591.com.tw/${id}`
+              });
+            }
+
+            return results;
+          }
+
           async function fetchLive591() {
             const headers = await getSessionHeaders();
             const collected = [];
@@ -189,48 +241,27 @@ jobs:
               try {
                 const res = await fetch(url, { headers });
                 const text = await res.text();
-                console.log("Endpoint:", url.split("?")[0], "status:", res.status, "len:", text.length);
                 if (!res.ok || !text) continue;
 
-                let rows = [];
+                let added = [];
                 try {
                   const json = JSON.parse(text);
+                  let rows = [];
                   if (Array.isArray(json?.data?.data)) rows = json.data.data;
                   else if (Array.isArray(json?.data?.items)) rows = json.data.items;
                   else if (Array.isArray(json?.data)) rows = json.data;
+                  if (rows.length > 0) added = parseRowsToListings(rows);
                 } catch (_) {
-                  const nuxtMatch = text.match(/window\.__NUXT__\s*=\s*(\{[\s\S]*?\});?\s*<\/script>/);
-                  if (nuxtMatch) {
-                    const idMatches = [...text.matchAll(/rent\.591\.com\.tw\/(?:home\/)?(\d{7,8})/g)];
-                    for (const m of idMatches) {
-                      const id = m[1];
-                      if (!seen.has(id)) {
-                        seen.add(id);
-                        collected.push({
-                          id,
-                          title: `雙北整層住家｜591編號 ${id}（≤23,000元）`,
-                          area: "板橋",
-                          price: 22000,
-                          info: "591 列表抓取・請點擊核對樓層、租補與開伙",
-                          url: `https://rent.591.com.tw/${id}`
-                        });
-                      }
-                    }
-                  }
+                  added = extractFromHtml(text);
                 }
 
-                if (rows.length > 0) {
-                  const parsed = parseRowsToListings(rows);
-                  for (const item of parsed) {
-                    if (!seen.has(item.id)) {
-                      seen.add(item.id);
-                      collected.push(item);
-                    }
+                for (const item of added) {
+                  if (!seen.has(item.id)) {
+                    seen.add(item.id);
+                    collected.push(item);
                   }
                 }
-              } catch (err) {
-                console.log("Fetch error:", url.split("?")[0], err.message);
-              }
+              } catch (_) {}
             }
             return collected;
           }
