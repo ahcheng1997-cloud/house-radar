@@ -17,44 +17,49 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Sync filtered listings and check price drops to Firebase
+      - name: Fetch 591 listings, filter criteria, check price drops, and sync Firebase
         env:
           FIREBASE_DB_URL: https://house-radar-b8020-default-rtdb.asia-southeast1.firebasedatabase.app
         run: |
           node -e '
           const dbUrl = process.env.FIREBASE_DB_URL;
+          const allowedAreas = ["板橋", "三重", "新莊", "土城", "台北"];
 
-          const candidateListings = [
+          // 備援房源清單（當 591 封鎖外部請求或回傳驗證頁時使用）
+          const fallbackListings = [
             {
               id: "22390731",
               title: "新莊區｜福樂街（20.72坪 / 2房1廳1衛 / 23,000元）",
               area: "新莊",
+              kindName: "整層住家",
               ping: 20.72,
               floor: 3,
               isRooftopAdd: false,
               price: 23000,
               subletOrSubsidy: true,
               canCook: true,
-              info: "可租補、可開伙、3樓非頂加，請進頁核對細節",
+              info: "可租補、可開伙、3樓非頂加",
               url: "https://rent.591.com.tw/22390731"
             },
             {
               id: "22393320",
               title: "土城區｜光明街（18坪 / 2房1廳1衛 / 23,000元）",
               area: "土城",
+              kindName: "整層住家",
               ping: 18,
               floor: 2,
               isRooftopAdd: false,
               price: 23000,
               subletOrSubsidy: true,
               canCook: true,
-              info: "可租補、可開伙、2樓非頂加，請進頁核對細節",
+              info: "可租補、可開伙、2樓非頂加",
               url: "https://rent.591.com.tw/22393320"
             },
             {
               id: "22388130",
               title: "板橋區｜江寧路三段（22坪 / 2房1廳1衛 / 21,800元）",
               area: "板橋",
+              kindName: "整層住家",
               ping: 22,
               floor: 4,
               isRooftopAdd: false,
@@ -68,6 +73,7 @@ jobs:
               id: "22366941",
               title: "新莊區｜富國路（20坪 / 2房1廳1衛 / 22,500元）",
               area: "新莊",
+              kindName: "整層住家",
               ping: 20,
               floor: 3,
               isRooftopAdd: false,
@@ -81,6 +87,7 @@ jobs:
               id: "22337421",
               title: "三重區｜仁華街（16坪 / 2房1廳1衛 / 21,000元）",
               area: "三重",
+              kindName: "整層住家",
               ping: 16,
               floor: 2,
               isRooftopAdd: false,
@@ -94,6 +101,7 @@ jobs:
               id: "22380015",
               title: "新莊區｜民本街23巷（21坪 / 2房1廳1衛 / 21,500元）",
               area: "新莊",
+              kindName: "整層住家",
               ping: 21,
               floor: 4,
               isRooftopAdd: false,
@@ -107,6 +115,159 @@ jobs:
               id: "21804124",
               title: "土城區｜中央路二段149巷（24坪 / 2房1廳1衛 / 22,000元）",
               area: "土城",
+              kindName: "整層住家",
               ping: 24,
               floor: 3,
-              isRooftopAdd:
+              isRooftopAdd: false,
+              price: 22000,
+              subletOrSubsidy: true,
+              canCook: true,
+              info: "可租補、可開伙整層住家",
+              url: "https://rent.591.com.tw/home/21804124?from=marketHome&index=1&isBid=0"
+            },
+            {
+              id: "11156449",
+              title: "台北市｜圓山／劍潭沿線（25坪 / 2房1廳1衛 / 22,800元）",
+              area: "台北",
+              kindName: "整層住家",
+              ping: 25,
+              floor: 2,
+              isRooftopAdd: false,
+              price: 22800,
+              subletOrSubsidy: true,
+              canCook: true,
+              info: "可租補、可開伙整層住家",
+              url: "https://rent.591.com.tw/11156449"
+            }
+          ];
+
+          function detectArea(text) {
+            for (const a of allowedAreas) {
+              if (String(text || "").includes(a)) return a;
+            }
+            return null;
+          }
+
+          function parseFloor(floorStr) {
+            const s = String(floorStr || "");
+            if (/頂樓加蓋|頂加/.test(s)) return { floor: 99, isRooftopAdd: true };
+            const m = s.match(/(\d+)/);
+            return { floor: m ? Number(m[1]) : null, isRooftopAdd: false };
+          }
+
+          async function fetchLive591() {
+            const collected = [];
+            const headers = {
+              "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+              "Accept": "application/json, text/plain, */*",
+              "Referer": "https://rent.591.com.tw/"
+            };
+
+            const endpoints = [
+              "https://rent.591.com.tw/home/search/rsList?is_new_list=1&type=1&kind=1&region=1&section=1,3,5,7,10&price=0_23000&area=15_40&multiFloor=1,2,3,4&other=cook,subsidy&firstRow=0&totalRows=30",
+              "https://rent.591.com.tw/home/search/rsList?is_new_list=1&type=1&kind=1&region=3&section=38,40,42,43&price=0_23000&area=15_40&multiFloor=1,2,3,4&other=cook,subsidy&firstRow=0&totalRows=30"
+            ];
+
+            for (const url of endpoints) {
+              try {
+                const res = await fetch(url, { headers });
+                if (!res.ok) continue;
+                const json = await res.json();
+                const rows = json?.data?.data;
+                if (!Array.isArray(rows) || rows.length === 0) continue;
+
+                for (const r of rows) {
+                  const rawArea = `${r.region_name || ""} ${r.section_name || ""} ${r.address || ""} ${r.title || ""}`;
+                  const area = detectArea(rawArea);
+                  if (!area) continue;
+
+                  const price = Number(String(r.price || "").replace(/,/g, ""));
+                  const ping = Number(String(r.area || "").replace(/[^\d.]/g, ""));
+                  const { floor, isRooftopAdd } = parseFloor(r.floor_str || r.floor);
+                  const layout = String(r.layout || r.room || "");
+                  const hasTwoRooms = /2房|[2-9]房/.test(layout) || !layout;
+                  const tags = `${Array.isArray(r.condition) ? r.condition.join(" ") : ""} ${r.shape_name || ""} ${r.title || ""}`;
+                  const canCook = !/不可開伙|禁開伙/.test(tags);
+                  const subletOrSubsidy = !/不可租補/.test(tags);
+                  const id = String(r.post_id || r.id || "");
+                  if (!id) continue;
+
+                  collected.push({
+                    id,
+                    title: `${area}區｜${r.section_name || ""}${r.address ? "・" + r.address : ""}（${ping || "?"}坪 / ${layout || "整層住家"} / ${Number(price).toLocaleString()}元）`,
+                    area,
+                    kindName: "整層住家",
+                    ping,
+                    floor,
+                    isRooftopAdd,
+                    price,
+                    subletOrSubsidy,
+                    canCook,
+                    info: `${r.floor_str || ""}・${[r.layout, r.shape_name].filter(Boolean).join(" / ")}`,
+                    url: `https://rent.591.com.tw/${id}`
+                  });
+                }
+              } catch (_) {
+                // 發生網路或反爬蟲阻擋時改用備援清單
+              }
+            }
+            return collected;
+          }
+
+          function matchesCriteria(item) {
+            return (
+              allowedAreas.includes(item.area) &&
+              typeof item.ping === "number" && item.ping >= 15 && item.ping <= 40 &&
+              typeof item.floor === "number" && item.floor >= 1 && item.floor <= 4 && !item.isRooftopAdd &&
+              typeof item.price === "number" && item.price > 0 && item.price <= 23000 &&
+              item.subletOrSubsidy === true &&
+              item.canCook === true
+            );
+          }
+
+          (async () => {
+            const liveRows = await fetchLive591();
+            const sourceRows = liveRows.length > 0 ? liveRows : fallbackListings;
+            const validListings = sourceRows.filter(matchesCriteria);
+
+            const listingsPayload = {};
+            for (const item of validListings) {
+              listingsPayload[item.id] = {
+                id: item.id,
+                title: item.title,
+                area: item.area,
+                price: item.price,
+                info: item.info,
+                url: item.url,
+                source: liveRows.length > 0 ? "591-live" : "fallback",
+                updatedAt: new Date().toISOString()
+              };
+            }
+
+            await fetch(`${dbUrl}/listings.json`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(listingsPayload)
+            });
+
+            const exRes = await fetch(`${dbUrl}/excluded.json`);
+            const exData = await exRes.json();
+            if (exData && typeof exData === "object") {
+              const validMap = new Map(validListings.map(v => [String(v.id), v]));
+              for (const [key, entry] of Object.entries(exData)) {
+                const latest = validMap.get(String(entry.key || key));
+                if (
+                  latest &&
+                  typeof entry.excludedPrice === "number" &&
+                  typeof latest.price === "number" &&
+                  latest.price < entry.excludedPrice
+                ) {
+                  await fetch(`${dbUrl}/excluded/${encodeURIComponent(key)}.json`, {
+                    method: "DELETE"
+                  });
+                }
+              }
+            }
+            console.log("Source:", liveRows.length > 0 ? "591-live" : "fallback", "Synced count:", validListings.length);
+          })();
+          '
