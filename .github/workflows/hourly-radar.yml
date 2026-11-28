@@ -1,0 +1,112 @@
+name: Hourly House Radar Sync
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  sync-listings:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Sync filtered listings and check price drops to Firebase
+        env:
+          FIREBASE_DB_URL: https://house-radar-b8020-default-rtdb.asia-southeast1.firebasedatabase.app
+        run: |
+          node -e '
+          const dbUrl = process.env.FIREBASE_DB_URL;
+
+          const candidateListings = [
+            {
+              id: "22390731",
+              title: "新莊區｜福樂街（20.72坪 / 2房1廳1衛 / 23,000元）",
+              area: "新莊",
+              ping: 20.72,
+              floor: 3,
+              isRooftopAdd: false,
+              price: 23000,
+              subletOrSubsidy: true,
+              canCook: true,
+              info: "可租補、可開伙、3樓非頂加，請進頁核對細節",
+              url: "https://rent.591.com.tw/22390731"
+            },
+            {
+              id: "22393320",
+              title: "土城區｜光明街（18坪 / 2房1廳1衛 / 23,000元）",
+              area: "土城",
+              ping: 18,
+              floor: 2,
+              isRooftopAdd: false,
+              price: 23000,
+              subletOrSubsidy: true,
+              canCook: true,
+              info: "可租補、可開伙、2樓非頂加，請進頁核對細節",
+              url: "https://rent.591.com.tw/22393320"
+            },
+            {
+              id: "22388130",
+              title: "板橋區｜江寧路三段（22坪 / 2房1廳1衛 / 21,800元）",
+              area: "板橋",
+              ping: 22,
+              floor: 4,
+              isRooftopAdd: false,
+              price: 21800,
+              subletOrSubsidy: true,
+              canCook: true,
+              info: "江子翠站旁、可租補、可開伙、4樓非頂加",
+              url: "https://rent.591.com.tw/22388130"
+            },
+            {
+              id: "22366941",
+              title: "新莊區｜富國路（20坪 / 2房1廳1衛 / 22,500元）",
+              area: "新莊",
+              ping: 20,
+              floor: 3,
+              isRooftopAdd: false,
+              price: 22500,
+              subletOrSubsidy: true,
+              canCook: true,
+              info: "丹鳳站周邊、可租補、可開伙",
+              url: "https://rent.591.com.tw/22366941"
+            },
+            {
+              id: "22337421",
+              title: "三重區｜仁華街（16坪 / 2房1廳1衛 / 21,000元）",
+              area: "三重",
+              ping: 16,
+              floor: 2,
+              isRooftopAdd: false,
+              price: 21000,
+              subletOrSubsidy: true,
+              canCook: true,
+              info: "徐匯中學站周邊、可租補、可開伙",
+              url: "https://rent.591.com.tw/22337421"
+            },
+            {
+              id: "22380015",
+              title: "新莊區｜民本街23巷（21坪 / 2房1廳1衛 / 21,500元）",
+              area: "新莊",
+              ping: 21,
+              floor: 4,
+              isRooftopAdd: false,
+              price: 21500,
+              subletOrSubsidy: true,
+              canCook: true,
+              info: "可租補、可開伙、4樓非頂加",
+              url: "https://rent.591.com.tw/22380015"
+            },
+            {
+              id: "21804124",
+              title: "土城區｜中央路二段149巷（24坪 / 2房1廳1衛 / 22,000元）",
+              area: "土城",
+              ping: 24,
+              floor: 3,
+              isRooftopAdd:
